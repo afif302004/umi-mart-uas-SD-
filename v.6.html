@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>umi mart</title>
+<style>
+  :root{
+    --bg:#0d0d0f; --card:rgba(255,255,255,0.04);
+    --glass: rgba(255,255,255,0.06); --accent:#00eaff; --ok:#00ff99; --err:#ff6b6b;
+    --muted:#94a3b8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial; background:var(--bg); color:#e6eef8; -webkit-font-smoothing:antialiased;}
+  .center-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{background:var(--card);backdrop-filter:blur(8px);padding:20px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,0.6);width:100%;max-width:1100px}
+
+  /* header */
+  header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+  .logo{width:56px;height:56px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.06)}
+  .brand{font-weight:700;font-size:20px}
+  .sub{color:var(--muted);font-size:13px}
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+  /* controls & search */
+  .controls{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+  .search{flex:1}
+  input[type=text], input[type=number], select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+  button{background:var(--accent);color:#001; border:none;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:700}
+  button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit}
+
+  /* products */
+  .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .prod{background:var(--glass);padding:12px;border-radius:12px;display:flex;flex-direction:column;height:100%}
+  .prod .thumb{height:110px;border-radius:8px;background:linear-gradient(135deg,#061826,#07243a);display:flex;align-items:center;justify-content:center;color:var(--muted);margin-bottom:8px}
+  .title{font-weight:700;margin-bottom:6px}
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* cart */
+  aside .cart{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:14px;border-radius:12px}
+  .cart-list{max-height:400px;overflow:auto;padding-right:6px}
+  .cart-item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px}
+  .qty{display:flex;gap:6px;align-items:center}
+  .total-row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,0.04);font-weight:800;font-size:18px}
+
+  /* small UI */
+  .muted-xs{color:var(--muted);font-size:12px}
+  .right{margin-left:auto}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .toast{position:fixed;right:20px;bottom:20px;padding:12px 16px;border-radius:10px;color:#001;font-weight:700;z-index:9999;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+  .toast.ok{background:var(--ok)} .toast.err{background:var(--err)} .toast.info{background:var(--accent)}
+
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:999}
+  .modal{background:#0b1220;padding:18px;border-radius:12px;max-width:480px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,0.7)}
+  .modal h3{margin-top:0}
+  .small{font-size:13px;color:var(--muted)}
+
+  /* receipt print */
+  @media print {
+    body * { visibility: hidden; }
+    #receipt-print, #receipt-print * { visibility: visible; }
+    #receipt-print { position: absolute; left: 0; top: 0; width:100% }
+  }
+</style>
+</head>
+<body>
+
+<div class="center-screen">
+  <div class="card" id="appCard">
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen">
+      <header>
+        <div class="umi">
+          <!-- gunakan file yang kamu upload; jika path berbeda ganti src -->
+          <img src="/mnt/data/Screenshot 2025-11-25 161209.png" alt="logo" style="width:100%;height:100%;object-fit:cover">
+        </div>
+        <div>
+          <div class="brand">umi mart</div>
+          <div class="sub">Masuk sebagai kasir untuk mulai bertransaksi</div>
+        </div>
+      </header>
+
+      <div style="margin-top:18px">
+        <label class="muted-xs">Username</label>
+        <input id="loginUser" type="text" placeholder="admin / kasir" />
+        <label class="muted-xs">Password</label>
+        <input id="loginPass" type="password" placeholder="••••••" />
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button id="btnLogin">Login</button>
+          <button id="btnDemo" class="ghost">Demo</button>
+        </div>
+        <div id="loginErr" class="muted-xs" style="margin-top:10px;color:var(--err)"></div>
+      </div>
+      <div style="margin-top:14px" class="muted-xs">
+        <strong>kelompok: 5 </strong> 
+      </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" style="display:none">
+      <header style="align-items:center">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="logo"><img src="/mnt/data/Screenshot 2025-11-25 161209.png" alt="logo" style="width:100%;height:100%;object-fit:cover"></div>
+          <div>
+            <div class="brand">umi mart</div>
+            <div class="sub">Belanja cepat & anti ribet</div>
+          </div>
+        </div>
+
+        <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+          <div id="welcomeText" class="muted-xs"></div>
+          <button id="btnClear" class="ghost">Bersihkan Keranjang</button>
+          <button id="btnLogout" class="ghost" style="background:#ff6b6b;color:#fff;border:none">Logout</button>
+        </div>
+      </header>
+
+      <div style="margin-top:14px" class="controls">
+        <div class="search">
+          <input id="q" type="text" placeholder="Cari produk... (mis. beras, susu)" />
+        </div>
+        <select id="sort" style="width:180px">
+          <option value="popular">Terpopuler</option>
+          <option value="price_asc">Harga: Rendah → Tinggi</option>
+          <option value="price_desc">Harga: Tinggi → Rendah</option>
+        </select>
+      </div>
+
+      <div class="grid" style="margin-top:10px">
+        <section>
+          <div class="products" id="products"></div>
+        </section>
+
+        <aside>
+          <div class="cart">
+            <h3>Keranjang</h3>
+            <div class="cart-list" id="cartList">
+              <div class="muted">Belum ada barang di keranjang.</div>
+            </div>
+
+            <div class="total-row">
+              <div>Total</div>
+              <div id="totalPrice">Rp 0</div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="checkoutBtn">Masuk ke Antrian</button>
+              <button id="processBtn" class="ghost">Proses Antrian</button>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button id="printBtn" class="ghost">Cetak Struk</button>
+              <button id="saveBtn" class="ghost">Simpan Keranjang</button>
+            </div>
+
+            <div style="margin-top:12px" class="muted-xs">
+              <strong>Antrian:</strong> <span id="queueCount">0</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div id="queueView" style="margin-top:14px">
+        <h4 style="margin:0 0 8px 0">Daftar Antrian</h4>
+        <div id="queueList" class="muted-xs">Belum ada antrian.</div>
+      </div>
+
+      <div id="historyView" style="margin-top:14px">
+        <h4 style="margin:0 0 8px 0">Riwayat Transaksi</h4>
+        <div id="historyList" class="muted-xs">Belum ada transaksi.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- modal container (hidden by default) -->
+<div id="modalRoot" style="display:none"></div>
+
+<!-- audio (valid tags) -->
+<audio id="sfxAdd" src="https://assets.mixkit.co/sfx/preview/mixkit-video-game-mystery-alert-234.wav"></audio>
+<audio id="sfxCheckout" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.wav"></audio>
+<audio id="sfxDone" src="https://assets.mixkit.co/sfx/preview/mixkit-achievement-bell-600.wav"></audio>
+
+<script>
+/* ================== Data & Structures ================== */
+const USERS = [
+  { username:"admin", password:"admin123", role:"Administrator" },
+  { username:"kasir", password:"12345", role:"Kasir" },
+];
+
+const PRODUCTS = [
+  {id:1,name:'indomie',price:2500,stock:12,tag:'pokok'},
+  {id:2,name:'Susu UHT 500ml',price:15000,stock:30,tag:'minuman'},
+  {id:3,name:'coklat dubai',price:34000,stock:18,tag:'snack'},
+  {id:4,name:'silverking',price:24000,stock:25,tag:'snack'},
+  {id:5,name:'sosis kanji',price:13000,stock:20,tag:'snack'},
+  {id:6,name:'Roti Tawar',price:12000,stock:14,tag:'roti'},
+  {id:7,name:'Air Mineral 600ml',price:6000,stock:50,tag:'minuman'},
+  {id:8,name:'Sabun Mandi',price:8000,stock:40,tag:'kebutuhan'},
+  {id:9,name:'Pasta Gigi',price:17000,stock:22,tag:'kebutuhan'},
+  {id:10,name:'Sereal 250g',price:22000,stock:10,tag:'sarapan'},
+  {id:11,name:'kopi gula aren',price:15000,stock:12,tag:'gen z'}
+];
+
+// simple BST for name search
+class Node { constructor(prod){ this.prod = prod; this.left = null; this.right = null; } }
+let bstRoot = null;
+function bstInsert(root, prod){
+  if(!root) return new Node(prod);
+  if(prod.name < root.prod.name) root.left = bstInsert(root.left, prod);
+  else root.right = bstInsert(root.right, prod);
+  return root;
+}
+function bstSearch(root, name){
+  if(!root) return null;
+  if(name === root.prod.name) return root.prod;
+  return name < root.prod.name ? bstSearch(root.left, name) : bstSearch(root.right, name);
+}
+PRODUCTS.forEach(p => bstRoot = bstInsert(bstRoot, p));
+
+// queue & hashmap
+let checkoutQueue = [];
+let transactionHistory = {}; // userId -> [orders]
+
+// cart persisted in localStorage
+let cart = JSON.parse(localStorage.getItem('sw_cart') || '{}');
+
+// state
+let currentUser = null;
+
+/* ================== Helpers ================== */
+const fmt = n => 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const el = id => document.getElementById(id);
+
+// toast notifications (custom)
+function toast(msg, type='info'){
+  const d = document.createElement('div');
+  d.className = 'toast ' + (type==='ok' ? 'ok' : type==='err' ? 'err' : 'info');
+  d.textContent = msg;
+  document.body.appendChild(d);
+  setTimeout(()=> d.style.opacity = '0.9', 50);
+  setTimeout(()=> d.remove(), 2000);
+}
+
+/* ================== Login Flow ================== */
+el('btnLogin').addEventListener('click', () => {
+  const u = el('loginUser').value.trim();
+  const p = el('loginPass').value.trim();
+  const match = USERS.find(x => x.username === u && x.password === p);
+  if(!match){
+    el('loginErr').textContent = 'Username atau password salah';
+    toast('Login gagal', 'err');
+    return;
+  }
+  currentUser = match.username;
+  el('welcomeText').textContent = `Kasir: ${currentUser}`;
+  el('loginScreen').style.display = 'none';
+  el('mainApp').style.display = 'block';
+  toast('Login berhasil', 'ok');
+  renderProducts();
+  renderCart();
+  renderQueue();
+  renderHistory();
+});
+
+el('btnDemo').addEventListener('click', ()=> {
+  // quick demo login as kasir1
+  el('loginUser').value = 'kasir1';
+  el('loginPass').value = '12345';
+  el('btnLogin').click();
+});
+
+el('btnLogout').addEventListener('click', ()=> {
+  showConfirm('Konfirmasi Logout','Apakah Anda yakin ingin logout?', ()=> {
+    location.reload();
+  });
+});
+
+/* ================== Render Products ================== */
+function renderProducts(){
+  const q = (el('q').value || '').trim().toLowerCase();
+  const sort = el('sort').value;
+  let items = PRODUCTS.filter(p => p.name.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q));
+  if(sort === 'price_asc') items.sort((a,b)=>a.price-b.price);
+  if(sort === 'price_desc') items.sort((a,b)=>b.price-a.price);
+  el('products').innerHTML = items.map(p => `
+    <div class="prod" data-id="${p.id}">
+      <div class="thumb">${p.tag.toUpperCase()}</div>
+      <div class="title">${p.name}</div>
+      <div class="muted">Stok: ${p.stock}</div>
+      <div class="meta">
+        <div class="price">${fmt(p.price)}</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="number" min="1" max="${p.stock}" value="1" style="width:64px;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit" />
+          <button class="addBtn" data-id="${p.id}">Tambah</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  // attach events
+  document.querySelectorAll('.addBtn').forEach(btn=>{
+    btn.addEventListener('click', (e) => {
+      const id = +e.currentTarget.dataset.id;
+      const card = e.currentTarget.closest('.prod');
+      const input = card.querySelector('input[type=number]');
+      const qty = Math.max(1, Math.min(+input.value || 1, PRODUCTS.find(p=>p.id===id).stock));
+      addToCart(id, qty);
+    });
+  });
+}
+
+/* ================== Cart Logic ================== */
+function addToCart(id, qty=1){
+  const p = PRODUCTS.find(x=>x.id===id);
+  if(!p) return;
+  if((cart[id] || 0) + qty > p.stock){
+    toast('Stok tidak cukup', 'err'); return;
+  }
+  cart[id] = (cart[id] || 0) + qty;
+  el('sfxAdd').play().catch(()=>{});
+  saveCart();
+  renderCart();
+  toast('Berhasil ditambahkan', 'ok');
+}
+function removeFromCart(id){
+  delete cart[id];
+  saveCart(); renderCart();
+}
+function changeQty(id, qty){
+  const p = PRODUCTS.find(x=>x.id===id);
+  if(!p) return;
+  if(qty <= 0){ removeFromCart(id); return; }
+  if(qty > p.stock){ toast('Stok tidak cukup', 'err'); return; }
+  cart[id] = qty; saveCart(); renderCart();
+}
+function saveCart(){
+  localStorage.setItem('sw_cart', JSON.stringify(cart));
+}
+function renderCart(){
+  const ids = Object.keys(cart).map(x=>+x);
+  if(ids.length === 0){
+    el('cartList').innerHTML = '<div class="muted">Belum ada barang di keranjang.</div>';
+    el('totalPrice').textContent = fmt(0);
+    return;
+  }
+  el('cartList').innerHTML = ids.map(id=>{
+    const p = PRODUCTS.find(x=>x.id===id);
+    const qty = cart[id] || 0;
+    return `
+      <div class="cart-item">
+        <div style="width:52px;height:52px;border-radius:8px;background:#08131a;display:flex;align-items:center;justify-content:center;color:var(--muted)">${p.tag}</div>
+        <div style="flex:1">
+          <div style="font-weight:700">${p.name}</div>
+          <div class="muted">${fmt(p.price)} × ${qty} = ${fmt(p.price * qty)}</div>
+        </div>
+        <div class="qty">
+          <button class="ghost dec" data-id="${id}" style="padding:6px;border-radius:6px">-</button>
+          <input type="number" class="cartQty" data-id="${id}" value="${qty}" min="1" max="${p.stock}" style="width:56px;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit" />
+          <button class="ghost inc" data-id="${id}" style="padding:6px;border-radius:6px">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // attach listeners
+  document.querySelectorAll('.dec').forEach(b=>b.addEventListener('click', e=>{
+    const id = +e.currentTarget.dataset.id;
+    changeQty(id, (cart[id]||0)-1);
+  }));
+  document.querySelectorAll('.inc').forEach(b=>b.addEventListener('click', e=>{
+    const id = +e.currentTarget.dataset.id;
+    changeQty(id, (cart[id]||0)+1);
+  }));
+  document.querySelectorAll('.cartQty').forEach(inp=>inp.addEventListener('change', e=>{
+    const id = +e.currentTarget.dataset.id;
+    changeQty(id, Math.max(1, +e.currentTarget.value || 1));
+  }));
+
+  const total = ids.reduce((s,id)=> s + (PRODUCTS.find(x=>x.id==id).price * cart[id]), 0);
+  el('totalPrice').textContent = fmt(total);
+}
+
+/* ================== Checkout / Queue / History ================== */
+function computeTotalsForOrder(itemsObj){
+  const items = Object.keys(itemsObj).map(id => {
+    const p = PRODUCTS.find(x=>x.id==id);
+    return {...p, qty: itemsObj[id]};
+  });
+  const subtotal = items.reduce((s,i)=>s + i.price * i.qty, 0);
+  const TAX = 0.11;
+  const DISCOUNT_THRESHOLD = 100000;
+  const DISCOUNT = 0.1;
+  const disc = subtotal >= DISCOUNT_THRESHOLD ? subtotal * DISCOUNT : 0;
+  const tax = (subtotal - disc) * TAX;
+  const final = subtotal - disc + tax;
+  return { items, subtotal, disc, tax, final };
+}
+
+el('checkoutBtn').addEventListener('click', ()=> {
+  if(!currentUser){ toast('Login terlebih dahulu', 'err'); return; }
+  const ids = Object.keys(cart);
+  if(ids.length === 0){ toast('Keranjang kosong', 'err'); return; }
+  showConfirm('Konfirmasi Checkout', 'Masukkan ID pelanggan untuk checkout:', (inputValue) => {
+    if(!inputValue) { toast('Checkout dibatalkan', 'err'); return; }
+    // build order
+    const order = {
+      userId: inputValue,
+      cashier: currentUser,
+      timestamp: new Date().toLocaleString(),
+      itemsObj: {...cart},
+      totals: computeTotalsForOrder(cart)
+    };
+    // push to queue
+    checkoutQueue.push(order);
+    cart = {}; saveCart();
+    renderProducts(); renderCart(); renderQueue();
+    document.getElementById('sfxCheckout').play().catch(()=>{});
+    toast('Pesanan ditambahkan ke antrian', 'ok');
+  }, true);
+});
+
+function renderQueue(){
+  if(checkoutQueue.length === 0){
+    el('queueList').innerHTML = '<div class="muted">Belum ada antrian.</div>';
+    el('queueCount').textContent = '0';
+    return;
+  }
+  el('queueList').innerHTML = checkoutQueue.map((o,i) => `
+    <div class="transactionBox">
+      <strong>#${i+1}</strong> • User: ${o.userId} • Kasir: ${o.cashier}<br>
+      <small class="muted-xs">${o.timestamp}</small>
+      <div style="margin-top:6px"><button class="ghost processNow" data-index="${i}">Proses</button></div>
+    </div>
+  `).join('');
+  el('queueCount').textContent = '' + checkoutQueue.length;
+
+  // attach processNow buttons
+  document.querySelectorAll('.processNow').forEach(btn => btn.addEventListener('click', (e) => {
+    const idx = +e.currentTarget.dataset.index;
+    processOrder(idx);
+  }));
+}
+
+function processOrder(index=0){
+  if(checkoutQueue.length === 0) { toast('Tidak ada antrian', 'err'); return; }
+  const order = checkoutQueue.splice(index,1)[0];
+  // verify stock
+  const items = Object.keys(order.itemsObj).map(id => ({ id: +id, qty: order.itemsObj[id] }));
+  for(const it of items){
+    const p = PRODUCTS.find(pp=>pp.id===it.id);
+    if(it.qty > p.stock){
+      toast(`Stok ${p.name} tidak cukup — proses dibatalkan`, 'err');
+      // push back at front
+      checkoutQueue.unshift(order);
+      renderQueue();
+      return;
+    }
+  }
+  // deduct stock
+  items.forEach(it => {
+    const p = PRODUCTS.find(pp=>pp.id===it.id);
+    p.stock -= it.qty;
+  });
+  // save history
+  if(!transactionHistory[order.userId]) transactionHistory[order.userId] = [];
+  transactionHistory[order.userId].push(order);
+  document.getElementById('sfxDone').play().catch(()=>{});
+  toast('Pesanan selesai diproses', 'ok');
+  renderProducts(); renderQueue(); renderHistory();
+}
+
+/* ================== History render ================== */
+function renderHistory(){
+  const keys = Object.keys(transactionHistory);
+  if(keys.length === 0){
+    el('historyList').innerHTML = '<div class="muted">Belum ada transaksi.</div>'; return;
+  }
+  el('historyList').innerHTML = keys.map(uid => transactionHistory[uid].map(o => `
+    <div class="transactionBox">
+      <strong>User:</strong> ${uid} • <small class="muted-xs">${o.timestamp}</small><br>
+      <strong>Kasir:</strong> ${o.cashier} • <strong>Total:</strong> ${fmt(o.totals.final)}<br>
+      <details style="margin-top:6px"><summary>Detail</summary>
+        ${o.totals.items.map(it=>`${it.name} x ${it.qty} = ${fmt(it.price*it.qty)}`).join('<br>')}
+        <hr>
+        Subtotal: ${fmt(o.totals.subtotal)}<br>
+        Diskon: ${fmt(o.totals.disc)} • Pajak: ${fmt(o.totals.tax)}<br>
+        <button class="ghost printOrder" data-user="${uid}" data-time="${o.timestamp}">Cetak Struk</button>
+      </details>
+    </div>
+  `).join('')).join('');
+
+  // attach printOrder btns
+  document.querySelectorAll('.printOrder').forEach(b => b.addEventListener('click', (e) => {
+    const parent = e.currentTarget.closest('.transactionBox');
+    // find order by user+time
+    const uid = e.currentTarget.dataset.user;
+    const time = e.currentTarget.dataset.time;
+    const arr = transactionHistory[uid] || [];
+    const ord = arr.find(o => o.timestamp === time);
+    if(ord) printReceipt(ord);
+  }));
+}
+
+/* ================== Print receipt ================== */
+function printReceipt(order){
+  // open a new window and write a simple receipt
+  const win = window.open('', '_blank', 'width=600,height=700');
+  const itemsHtml = order.totals.items.map(it=>`<tr><td>${it.name}</td><td style="text-align:center">${it.qty}</td><td style="text-align:right">${fmt(it.price*it.qty)}</td></tr>`).join('');
+  const html = `
+    <html><head><title>Struk</title>
+    <style>
+      body{font-family:Arial;padding:20px;color:#000}
+      h2{text-align:center}
+      table{width:100%;border-collapse:collapse}
+      td{padding:6px}
+      .right{text-align:right}
+      .center{text-align:center}
+    </style>
+    </head>
+    <body>
+      <h2>Swalayan Sederhana</h2>
+      <div>ID Pelanggan: ${order.userId}</div>
+      <div>Kasir: ${order.cashier}</div>
+      <div>Waktu: ${order.timestamp}</div>
+      <hr>
+      <table>
+        ${itemsHtml}
+      </table>
+      <hr>
+      <div style="text-align:right">Subtotal: ${fmt(order.totals.subtotal)}</div>
+      <div style="text-align:right">Diskon: ${fmt(order.totals.disc)}</div>
+      <div style="text-align:right">Pajak: ${fmt(order.totals.tax)}</div>
+      <h3 style="text-align:right">TOTAL: ${fmt(order.totals.final)}</h3>
+      <hr>
+      <div style="text-align:center">Terima kasih telah berbelanja!</div>
+    </body>
+    </html>
+  `;
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(()=>{ win.print(); }, 500);
+}
+
+/* ================== Utilities: Clear Cart / Save ================== */
+el('btnClear').addEventListener('click', ()=> {
+  showConfirm('Hapus Keranjang','Yakin ingin mengosongkan keranjang?', ()=> {
+    cart = {}; saveCart(); renderCart(); toast('Keranjang dikosongkan','ok');
+  });
+});
+
+el('saveBtn').addEventListener('click', ()=>{
+  saveCart(); toast('Keranjang disimpan (localStorage)', 'ok');
+});
+
+el('printBtn').addEventListener('click', ()=>{
+  // print current cart as a temporary receipt (without enqueuing)
+  const ids = Object.keys(cart);
+  if(ids.length===0){ toast('Keranjang kosong','err'); return; }
+  const order = {
+    userId: '--- (struk percobaan) ---',
+    cashier: currentUser || '---',
+    timestamp: new Date().toLocaleString(),
+    totals: computeTotalsForOrder(cart)
+  };
+  printReceipt(order);
+});
+
+/* ================== Modal Helpers (confirm with optional input) ================== */
+function showConfirm(title, message, onConfirm, withInput=false){
+  const root = el('modalRoot');
+  root.style.display = 'block';
+  root.innerHTML = `
+    <div class="modal-back">
+      <div class="modal">
+        <h3>${title}</h3>
+        <div class="small" style="margin-bottom:12px">${message}</div>
+        ${withInput ? '<input id="modalInput" placeholder="Masukkan ID pelanggan" style="width:100%;padding:10px;border-radius:8px;border:none;background:#0f1720;color:#fff;margin-bottom:10px">' : ''}
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button id="modalCancel" class="ghost">Batal</button>
+          <button id="modalOk">Ok</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('modalCancel').addEventListener('click', ()=> { root.style.display='none'; root.innerHTML=''; });
+  document.getElementById('modalOk').addEventListener('click', ()=> {
+    const val = withInput ? (document.getElementById('modalInput').value || '').trim() : null;
+    root.style.display='none'; root.innerHTML='';
+    onConfirm(val);
+  });
+}
+
+/* ================== Search & Sort events ================== */
+el('q').addEventListener('input', ()=> renderProducts());
+el('sort').addEventListener('change', ()=> renderProducts());
+
+/* ================== Init render ================== */
+renderProducts();
+renderCart();
+renderQueue();
+renderHistory();
+
+</script>
+</body>
+</html>
